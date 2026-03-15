@@ -1,0 +1,41 @@
+{
+
+  "name": "Pahadi Cab Booking",
+
+  "short_name": "Pahadi Cab",
+
+  "description": "Shared transit booking across Uttarakhand",
+
+  "start_url": "/book",
+
+  "display": "standalone",
+
+  "background_color": "#f4f6f8",
+
+  "theme_color": "#25D366",
+
+  "icons": [
+
+    {
+
+      "src": "/icons/icon-192.png",
+
+      "type": "image/png",
+
+      "sizes": "192x192"
+
+    },
+
+    {
+
+      "src": "/icons/icon-512.png",
+
+      "type": "image/png",
+
+      "sizes": "512x512"
+
+    }
+
+  ]
+
+}

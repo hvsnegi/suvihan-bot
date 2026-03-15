@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Suvihan - Book a Ride</title>
+
+    <link rel="manifest" href="/manifest.json">
+
+    
+
+    <style>
+
+        :root {
+
+            --brand-green: #25D366;
+
+            --brand-dark: #128C7E;
+
+            --bg-color: #f4f7f6;
+
+            --card-bg: #ffffff;
+
+            --text-main: #333333;
+
+            --text-muted: #666666;
+
+        }
+
+
+
+body { 
+
+    font-family: -apple-system, sans-serif; 
+
+    margin: 0; 
+
+    padding: 20px; 
+
+    color: var(--text-main); 
+
+
+
+    /* The exact filename of your image */
+
+    background-image: url('/dilip-poddar.jpg'); 
+
+    
+
+    background-size: cover;
+
+    background-position: center;
+
+    background-attachment: fixed;
+
+    background-color: rgba(255, 255, 255, 0.85); 
+
+    background-blend-mode: overlay;
+
+}
+
+
+
+        .header { text-align: center; margin-bottom: 25px; }
+
+        .header h1 { margin: 0; color: var(--brand-dark); font-size: 28px; letter-spacing: -0.5px; }
+
+        .header p { margin: 5px 0 0 0; color: var(--text-muted); font-size: 14px; }
+
+        
+
+        #installAppBtn { display: none; background: var(--brand-dark); color: white; border: none; padding: 14px; width: 100%; border-radius: 10px; font-weight: bold; font-size: 16px; margin-bottom: 20px; cursor: pointer; }
+
+        .card { background: var(--card-bg); padding: 25px 20px; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+
+        .form-group { margin-bottom: 18px; }
+
+        .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-muted); text-transform: uppercase; }
+
+        
+
+        /* The upgraded input fields */
+
+        .form-control { width: 100%; padding: 12px 15px; border: 1px solid #e1e5e8; border-radius: 10px; font-size: 16px; box-sizing: border-box; background-color: #f9fafa; }
+
+        .form-control:focus { outline: none; border-color: var(--brand-green); background-color: #fff; }
+
+        
+
+        .btn-submit { background: var(--brand-green); color: white; border: none; padding: 16px; width: 100%; border-radius: 10px; font-weight: bold; font-size: 18px; cursor: pointer; margin-top: 10px; }
+
+        #statusMessage { display: none; text-align: center; padding: 15px; margin-top: 20px; border-radius: 10px; font-weight: bold; }
+
+        .success { background: #d4edda; color: #155724; }
+
+        .error { background: #f8d7da; color: #721c24; }
+
+    </style>
+
+</head>
+
+<body>
+
+
+
+    <div class="header">
+
+        <h1>Suvihan</h1>
+
+        <p>Your Convenient Shared Ride</p>
+
+    </div>
+
+
+
+    <button id="installAppBtn">í ½í³² Install Suvihan App</button>
+
+
+
+    <div class="card">
+
+        <form id="bookingForm">
+
+            <div class="form-group">
+
+                <label>Exact Pickup Location</label>
+
+                <input type="text" class="form-control" id="pickup" placeholder="Search door, landmark, or area" required>
+
+            </div>
+
+
+
+            <div class="form-group">
+
+                <label>Exact Drop-off Location</label>
+
+                <input type="text" class="form-control" id="dropoff" placeholder="Search destination" required>
+
+            </div>
+
+
+
+            <div class="form-group">
+
+                <label>Date of Travel</label>
+
+                <input type="date" class="form-control" id="travelDate" required>
+
+            </div>
+
+
+
+            <div class="form-group">
+
+                <label>Seats Needed</label>
+
+                <select class="form-control" id="seats" required>
+
+                    <option value="1">1 Passenger</option>
+
+                    <option value="2">2 Passengers</option>
+
+                    <option value="3">3 Passengers</option>
+
+                    <option value="4">4 Passengers</option>
+
+                </select>
+
+            </div>
+
+
+
+            <button type="submit" class="btn-submit" id="submitBtn">Confirm Booking</button>
+
+        </form>
+
+        <div id="statusMessage"></div>
+
+    </div>
+
+
+
+    <script async src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDxiEt07ilwn0ia-a8hQ0Pmk-YX-dAZTxk&libraries=places&callback=initMap"></script>
+
+
+
+    <script>
+
+        // --- 1. INITIALIZE GOOGLE PLACES AUTOCOMPLETE ---
+
+        function initMap() {
+
+            // Restrict searches to India to make results faster and more relevant
+
+            const options = {
+
+                componentRestrictions: { country: "in" },
+
+                fields: ["formatted_address", "geometry", "name"],
+
+                strictBounds: false,
+
+            };
+
+
+
+            const pickupInput = document.getElementById("pickup");
+
+            const dropoffInput = document.getElementById("dropoff");
+
+
+
+            const pickupAutocomplete = new google.maps.places.Autocomplete(pickupInput, options);
+
+            const dropoffAutocomplete = new google.maps.places.Autocomplete(dropoffInput, options);
+
+        }
+
+
+
+        // --- 2. HANDLE FORM SUBMISSION ---
+
+        const urlParams = new URLSearchParams(window.location.search);
+
+        const userPhone = urlParams.get('user');
+
+        document.getElementById('travelDate').min = new Date().toISOString().split('T')[0];
+
+
+
+        document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+
+            e.preventDefault();
+
+            const submitBtn = document.getElementById('submitBtn');
+
+            const statusBox = document.getElementById('statusMessage');
+
+            
+
+            if (!userPhone) {
+
+                statusBox.textContent = "Error: Invalid link. Open from WhatsApp.";
+
+                statusBox.className = "error";
+
+                statusBox.style.display = "block";
+
+                return;
+
+            }
+
+
+
+            submitBtn.textContent = "Booking...";
+
+            submitBtn.disabled = true;
+
+
+
+            const bookingData = {
+
+                phone: userPhone,
+
+                pickup: document.getElementById('pickup').value,
+
+                dropoff: document.getElementById('dropoff').value,
+
+                date: document.getElementById('travelDate').value,
+
+                seats: document.getElementById('seats').value
+
+            };
+
+
+
+            try {
+
+                const response = await fetch('/api/book', {
+
+                    method: 'POST',
+
+                    headers: { 'Content-Type': 'application/json' },
+
+                    body: JSON.stringify(bookingData)
+
+                });
+
+                const result = await response.json();
+
+
+
+                if (response.ok) {
+
+                    statusBox.textContent = "í ¼í¾‰ Booking Confirmed!";
+
+                    statusBox.className = "success";
+
+                    document.getElementById('bookingForm').reset();
+
+                } else {
+
+                    statusBox.textContent = result.error || "Something went wrong.";
+
+                    statusBox.className = "error";
+
+                }
+
+            } catch (error) {
+
+                statusBox.textContent = "Network error. Please try again.";
+
+                statusBox.className = "error";
+
+            } finally {
+
+                statusBox.style.display = "block";
+
+                submitBtn.textContent = "Confirm Booking";
+
+                submitBtn.disabled = false;
+
+            }
+
+        });
+
+
+
+        // --- 3. PWA INSTALL LOGIC ---
+
+        let deferredPrompt;
+
+        const installBtn = document.getElementById('installAppBtn');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+
+            e.preventDefault(); deferredPrompt = e; installBtn.style.display = 'block';
+
+        });
+
+        installBtn.addEventListener('click', async () => {
+
+            if (deferredPrompt) {
+
+                deferredPrompt.prompt();
+
+                await deferredPrompt.userChoice;
+
+                deferredPrompt = null;
+
+                installBtn.style.display = 'none';
+
+            }
+
+        });
+
+    </script>
+
+</body>
+
+</html>
