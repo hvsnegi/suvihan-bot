@@ -1,263 +1,257 @@
-const express = require('express');
+<!DOCTYPE html>
 
-const { Client, LocalAuth } = require('whatsapp-web.js');
+<html lang="en">
 
-const qrcode = require('qrcode-terminal');
+<head>
 
-const sqlite3 = require('sqlite3').verbose();
+    <meta charset="UTF-8">
 
-const rateLimit = require('express-rate-limit');
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-const winston = require('winston');
-
-const path = require('path'); // Added for our new HTML file
-
-
-
-const app = express();
-
-app.set('trust proxy', 1); // Trust Caddy Proxy
-
-app.use(express.json());
-
-
-
-// ==========================================
-
-// Ì†ΩÌ¥ì PWA & STATIC FILES
-
-// ==========================================
-
-app.use('/icons', express.static('icons'));
-
-app.use(express.static(__dirname)); 
-
-
-
-// ==========================================
-
-// Ì†ΩÌª°Ô∏è SECURITY & LOGGING
-
-// ==========================================
-
-const logger = winston.createLogger({
-
-  level: 'info',
-
-  format: winston.format.json(),
-
-  transports: [
-
-    new winston.transports.File({ filename: 'error.log', level: 'error' }),
-
-    new winston.transports.File({ filename: 'combined.log' })
-
-  ]
-
-});
-
-
-
-const limiter = rateLimit({
-
-  windowMs: 15 * 60 * 1000, 
-
-  max: 100, 
-
-  message: "Too many requests, please try again later."
-
-});
-
-app.use(limiter); 
-
-
-
-// ==========================================
-
-// Ì†ΩÌ∑ÑÔ∏è DATABASE SETUP
-
-// ==========================================
-
-const db = new sqlite3.Database('./cab_bot.db', (err) => {
-
-    if (err) logger.error("DB Connection Error:", err);
-
-    else console.log("Connected to SQLite Database");
-
-});
-
-
-
-// ==========================================
-
-// Ì†æÌ¥ñ WHATSAPP BOT
-
-// ==========================================
-
-const client = new Client({
-
-    authStrategy: new LocalAuth(),
-
-    puppeteer: { args: ['--no-sandbox', '--disable-setuid-sandbox'] }
-
-});
-
-
-
-client.on('qr', qr => { qrcode.generate(qr, {small: true}); });
-
-client.on('ready', () => { console.log('WhatsApp Bot is Ready!'); });
-
-
-
-client.on('message', async msg => {
-
-    const text = msg.body.toLowerCase().trim();
-
-    
-
-    if (text === 'book') {
-
-        const link = `https://suvihan.in/book?user=${msg.from}`;
-
-        client.sendMessage(msg.from, `Welcome to Suvihan! Ì†ΩÌ∫ñ\n\nClick here to book your convenient ride instantly:\n${link}`);
-
-    }
-
-});
-
-client.initialize();
-
-
-
-// ==========================================
-
-// Ì†æÌ∑ë‚ÄçÌ†æÌ¥ù‚ÄçÌ†æÌ∑ë PASSENGER UI 
-
-// ==========================================
-
-// This now cleanly points to your new booking.html file
-
-app.get('/book', (req, res) => {
-
-    res.sendFile(path.join(__dirname, 'booking.html'));
-
-});
-
-
-
-// ==========================================
-
-// Ì†ΩÌ∫ñ DRIVER UI 
-
-// ==========================================
-
-app.get('/driver', async (req, res) => {
-
-    const phone = req.query.phone;
-
-    if(!phone) return res.send("Invalid Link. Please open from WhatsApp.");
-
-    
-
-    res.send(`
-
-    <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
-
-    <title>Driver Dashboard</title>
-
-    <link rel="manifest" href="/manifest.json">
-
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <title>Pahadi Cab | Book Your Seat</title>
 
     <style>
 
-        body { font-family: -apple-system, sans-serif; background: #f0f2f5; padding: 15px; text-align: center; color: #333; }
+        body { font-family: sans-serif; margin: 0; padding: 20px; background: #f4f7f6; color: #333; }
 
-        .card { background: white; padding: 15px; border-radius: 12px; margin-bottom: 15px; text-align: left; }
+        .container { max-width: 500px; margin: auto; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
 
-        .btn { display: inline-block; padding: 10px 15px; border-radius: 8px; font-weight: bold; text-align: center; margin-top: 5px; color: white; border: none; width: 100%; box-sizing: border-box; text-decoration: none;}
+        h2 { text-align: center; color: #00baf2; }
 
-        .btn-blue { background: #3498db; } .btn-green { background: #2ecc71; }
+        label { display: block; margin: 15px 0 5px; font-weight: bold; }
 
-        .manifest-item { border-bottom: 1px solid #eee; padding: 15px 0; display: flex; flex-direction: column; gap: 8px; }
+        input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
 
-        .m-header { display: flex; justify-content: space-between; align-items: center; }
+        .btn { background: #00baf2; color: white; border: none; width: 100%; padding: 15px; border-radius: 8px; font-size: 18px; font-weight: bold; margin-top: 20px; cursor: pointer; }
 
-        .seat-badge { background: #2c3e50; color: white; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+        .taxi-card { border: 1px solid #eee; padding: 15px; border-radius: 10px; margin-top: 15px; background: #fafafa; }
 
-        .m-actions { display: flex; gap: 10px; margin-top: 5px; }
+        .seats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 15px; }
 
-    </style></head><body>
+        .seat { padding: 10px; border: 1px solid #ccc; text-align: center; border-radius: 5px; cursor: pointer; }
 
+        .seat.booked { background: #ff4d4d; color: white; cursor: not-allowed; }
 
+        .seat.selected { background: #2ecc71; color: white; }
 
-        <h2 style="text-align:center;"><i class="fa-solid fa-taxi"></i> My Schedule</h2>
+    </style>
+
+</head>
+
+<body>
+
+    <div class="container" id="app">
+
+        <h2>Ì†ΩÌ∫ñ Pahadi Cab Booking</h2>
 
         
 
-        <div class="card">
+        <div id="search-view">
 
-            <h3 style="margin-top:0; border-bottom:2px solid #f0f2f5; padding-bottom:10px;">
+            <label>Select Date</label>
 
-                <i class="fa-solid fa-clipboard-list"></i> Passenger Manifest
+            <input type="date" id="travelDate">
 
-            </h3>
-
-            <div class="manifest-item">
-
-                <div class="m-header">
-
-                    <span class="seat-badge">Seat 1</span>
-
-                    <b>Ramesh, 32</b>
-
-                </div>
-
-                <div><i class="fa-solid fa-location-dot" style="color:#27ae60;"></i> <b>Pickup:</b> ISBT Dehradun</div>
-
-                <div><i class="fa-solid fa-flag-checkered" style="color:#c0392b;"></i> <b>Drop:</b> Srinagar</div>
-
-                <div class="m-actions">
-
-                    <a href="tel:919876543210" class="btn btn-blue" style="width:50%;"><i class="fa-solid fa-phone"></i> Call</a>
-
-                    <a href="https://www.google.com/maps/search/?api=1&query=\$30.2892,78.0042" target="_blank" class="btn btn-green" style="width:50%;"><i class="fa-solid fa-diamond-turn-right"></i> Map</a>
-
-                </div>
-
-            </div>
+            <button class="btn" onclick="searchTaxis()">Search Taxis</button>
 
         </div>
 
-        
 
-        <script>
 
-            if ('serviceWorker' in navigator) {
+        <div id="results-view" style="display:none;">
 
-                window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
+            <h3>Available Taxis</h3>
 
-            }
+            <div id="taxi-list"></div>
 
-        </script>
-
-    </body></html>`);
-
-});
+        </div>
 
 
 
-// ==========================================
+        <div id="seat-view" style="display:none;">
 
-// Ì†ΩÌ∫Ä START SERVER
+            <button onclick="showSearch()" style="background:none; border:none; color:#00baf2; cursor:pointer;">‚Üê Back to results</button>
 
-// ==========================================
+            <h3>Select Your Seats</h3>
 
-const PORT = 3000;
+            <div class="seats-grid" id="seats-container"></div>
 
-app.listen(PORT, () => {
+            <button class="btn" onclick="confirmBooking()">Confirm My Seat</button>
 
-    console.log(`Ì†ΩÌ∫Ä Web Server Running on Port ${PORT}`);
+        </div>
 
-});
+    </div>
+
+
+
+    <script>
+
+        let selectedTaxi = null;
+
+        let selectedSeats = [];
+
+        const urlParams = new URLSearchParams(window.location.search);
+
+        const userPhone = urlParams.get('user') || '910000000000@c.us';
+
+
+
+        function searchTaxis() {
+
+            const date = document.getElementById('travelDate').value;
+
+            if(!date) return alert("Please pick a date");
+
+
+
+            fetch('/api/search', {
+
+                method: 'POST',
+
+                headers: {'Content-Type': 'application/json'},
+
+                body: JSON.stringify({ date })
+
+            })
+
+            .then(res => res.json())
+
+            .then(data => {
+
+                const list = document.getElementById('taxi-list');
+
+                list.innerHTML = '';
+
+                if(data.taxis.length === 0) {
+
+                    list.innerHTML = '<p>No taxis found for this date.</p>';
+
+                } else {
+
+                    data.taxis.forEach(t => {
+
+                        list.innerHTML += `
+
+                            <div class="taxi-card">
+
+                                <b>${t.vehicle}</b> (${t.time})<br>
+
+                                Seats Open: ${t.seatsAvailable}<br>
+
+                                <button class="btn" onclick="viewSeats('${t.id}')" style="padding:8px; font-size:14px;">Select Seats</button>
+
+                            </div>`;
+
+                    });
+
+                }
+
+                document.getElementById('search-view').style.display = 'none';
+
+                document.getElementById('results-view').style.display = 'block';
+
+            });
+
+        }
+
+
+
+        function viewSeats(taxiId) {
+
+            selectedTaxi = taxiId;
+
+            fetch('/api/seats?taxiId=' + taxiId)
+
+            .then(res => res.json())
+
+            .then(data => {
+
+                const con = document.getElementById('seats-container');
+
+                con.innerHTML = '';
+
+                for(let i=1; i<=10; i++) {
+
+                    const isBooked = data.bookedSeats.includes(i);
+
+                    con.innerHTML += `<div class="seat ${isBooked ? 'booked' : ''}" onclick="toggleSeat(this, ${i})">${i}</div>`;
+
+                }
+
+                document.getElementById('results-view').style.display = 'none';
+
+                document.getElementById('seat-view').style.display = 'block';
+
+            });
+
+        }
+
+
+
+        function toggleSeat(el, num) {
+
+            if(el.classList.contains('booked')) return;
+
+            el.classList.toggle('selected');
+
+            if(selectedSeats.includes(num)) selectedSeats = selectedSeats.filter(s => s !== num);
+
+            else selectedSeats.push(num);
+
+        }
+
+
+
+        function confirmBooking() {
+
+            if(selectedSeats.length === 0) return alert("Select at least one seat");
+
+            fetch('/api/book', {
+
+                method: 'POST',
+
+                headers: {'Content-Type': 'application/json'},
+
+                body: JSON.stringify({
+
+                    phone: userPhone,
+
+                    taxiId: selectedTaxi,
+
+                    seats: selectedSeats
+
+                })
+
+            })
+
+            .then(res => res.json())
+
+            .then(data => {
+
+                if(data.success) {
+
+                    alert("Booking Confirmed! Check your WhatsApp.");
+
+                    location.reload();
+
+                }
+
+            });
+
+        }
+
+
+
+        function showSearch() {
+
+            document.getElementById('seat-view').style.display = 'none';
+
+            document.getElementById('results-view').style.display = 'block';
+
+        }
+
+    </script>
+
+</body>
+
+</html>
